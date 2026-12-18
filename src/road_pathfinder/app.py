@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 import random
 import sys
+from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
@@ -15,10 +15,10 @@ _SRC_DIR = str(Path(__file__).resolve().parents[1])
 if _SRC_DIR not in sys.path:
     sys.path.insert(0, _SRC_DIR)
 
-from road_pathfinder.algorithms import astar, bidirectional_astar, dijkstra  # noqa: E402
-from road_pathfinder.benchmark import run_benchmark  # noqa: E402
-from road_pathfinder.graph_loader import generate_synthetic_city, load_osmnx_city  # noqa: E402
-from road_pathfinder.models import PathResult, RoadGraph, WeightMode  # noqa: E402
+from road_pathfinder.algorithms import astar, bidirectional_astar, dijkstra
+from road_pathfinder.benchmark import run_benchmark
+from road_pathfinder.graph_loader import generate_synthetic_city, load_osmnx_city
+from road_pathfinder.models import PathResult, RoadGraph, WeightMode
 
 st.set_page_config(page_title="Road Pathfinding & Benchmark Visualizer", layout="wide")
 
@@ -188,7 +188,7 @@ def main() -> None:
             try:
                 with st.spinner("Loading road graph (cached locally after first download)..."):
                     graph = get_osm_graph(place)
-            except Exception as exc:
+            except (ImportError, OSError, ValueError, RuntimeError) as exc:
                 st.error(f"Could not load '{place}': {exc}")
                 st.stop()
 

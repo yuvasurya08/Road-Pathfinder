@@ -1,3 +1,4 @@
+import itertools
 import math
 import random
 import unittest
@@ -9,7 +10,7 @@ from road_pathfinder.models import Node, RoadGraph, WeightMode
 
 def _path_cost(graph: RoadGraph, path: list[int], mode: WeightMode) -> float:
     total = 0.0
-    for u, v in zip(path, path[1:]):
+    for u, v in itertools.pairwise(path):
         candidates = [e.weight(mode) for e in graph.adj[u] if e.target == v]
         if not candidates:
             raise AssertionError(f"Missing directed edge {u} -> {v} in reconstructed path")

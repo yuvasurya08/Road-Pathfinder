@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import math
-from typing import Iterable, Literal
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from typing import Literal
 
 WeightMode = Literal["distance", "time"]
 
@@ -51,7 +52,7 @@ class RoadGraph:
         name: str,
         nodes: Iterable[Node],
         directed_edges: Iterable[tuple[int, int, float, float]],
-    ) -> "RoadGraph":
+    ) -> RoadGraph:
         """Build a RoadGraph from nodes and (u, v, distance_m, travel_time_s) tuples."""
         node_map: dict[int, Node] = {n.id: n for n in nodes}
         adj: dict[int, list[Edge]] = {nid: [] for nid in node_map}

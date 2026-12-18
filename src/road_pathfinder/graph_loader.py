@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import math
-from pathlib import Path
 import random
 import re
+from pathlib import Path
 
 from road_pathfinder.heuristics import haversine_distance_m
 from road_pathfinder.models import Node, RoadGraph

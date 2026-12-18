@@ -6,7 +6,7 @@ import heapq
 import math
 import time
 import tracemalloc
-from typing import Callable
+from collections.abc import Callable
 
 from road_pathfinder.heuristics import make_heuristic
 from road_pathfinder.models import Edge, PathResult, RoadGraph, WeightMode
@@ -85,8 +85,7 @@ def _unidirectional_search(
     use_time = weight_mode == "time"
 
     while heap:
-        if len(heap) > peak_frontier:
-            peak_frontier = len(heap)
+        peak_frontier = max(peak_frontier, len(heap))
 
         _, _, u = heapq.heappop(heap)
         if u in settled:
@@ -296,8 +295,7 @@ def bidirectional_astar(
             break
 
         frontier_now = len(heap_f) + len(heap_b)
-        if frontier_now > peak_frontier:
-            peak_frontier = frontier_now
+        peak_frontier = max(peak_frontier, frontier_now)
 
         if heap_f[0][0] + heap_b[0][0] >= best_cost:
             break

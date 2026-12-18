@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
 import math
 import random
 import statistics
-from typing import Callable
+from collections.abc import Callable
+from dataclasses import dataclass
 
 from road_pathfinder.algorithms import astar, bidirectional_astar, dijkstra
 from road_pathfinder.graph_loader import generate_synthetic_city, load_osmnx_city
@@ -137,12 +137,16 @@ def run_benchmark(
 
 def format_report(report: BenchmarkReport) -> str:
     lines = [
-        f"Benchmark: {report.graph_name} "
-        f"({report.node_count} nodes, {report.edge_count} edges, mode={report.weight_mode})",
+        (
+            f"Benchmark: {report.graph_name} "
+            f"({report.node_count} nodes, {report.edge_count} edges, mode={report.weight_mode})"
+        ),
         f"Trials: {report.trials_completed} | All optimal: {report.all_costs_optimal}",
         "-" * 88,
-        f"{'Algorithm':<18} {'Avg ms':>9} {'Med ms':>9} {'Avg Nodes':>11} "
-        f"{'Frontier':>10} {'Saved %':>9} {'Speedup':>9}",
+        (
+            f"{'Algorithm':<18} {'Avg ms':>9} {'Med ms':>9} {'Avg Nodes':>11} "
+            f"{'Frontier':>10} {'Saved %':>9} {'Speedup':>9}"
+        ),
         "-" * 88,
     ]
     for s in report.summaries:
