@@ -34,31 +34,6 @@ road-pathfinder/
 └── README.md
 ```
 
-## Quick Start
-
-```bash
-# 1. Create and activate a virtual environment
-python -m venv .venv
-# Windows PowerShell:
-.venv\Scripts\Activate.ps1
-# macOS/Linux:
-# source .venv/bin/activate
-
-# 2. Install package with dev dependencies
-pip install -e ".[dev]"
-
-# 3. Run unit tests
-pytest -v
-
-# 4. Run CLI benchmark (offline synthetic city or live OSMnx city)
-pathfinder-bench --city "Synthetic Midtown" --trials 30
-# Or with OpenStreetMap (requires network):
-# pathfinder-bench --osm-place "Koramangala, Bengaluru, India" --trials 20
-
-# 5. Launch the interactive Streamlit visualizer
-streamlit run src/road_pathfinder/app.py
-```
-
 ## Algorithm Comparison Summary
 
 | Algorithm | Heuristic | Optimality | Typical Frontier Reduction |
