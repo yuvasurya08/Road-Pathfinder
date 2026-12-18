@@ -1,9 +1,6 @@
 # Real-Time Road Network Pathfinding & Benchmark Visualizer
 
-[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://yuvasurya08-road-pathfinder-srcroad-pathfinderapp-spvlvq.streamlit.app/)
 [![CI](https://github.com/yuvasurya08/Road-Pathfinder/actions/workflows/ci.yml/badge.svg)](https://github.com/yuvasurya08/Road-Pathfinder/actions/workflows/ci.yml)
-
-**Live Demo:** https://yuvasurya08-road-pathfinder-srcroad-pathfinderapp-spvlvq.streamlit.app/
 
 An M.Sc. Computer Science portfolio project that implements **Dijkstra's Algorithm**, **A\* Search**, and **Bidirectional A\*** from scratch using binary min-heaps (`heapq`), executes them on real OpenStreetMap city road networks (or offline synthetic city grids), and visualizes frontier expansion and performance benchmarks interactively in **Streamlit**.
 
