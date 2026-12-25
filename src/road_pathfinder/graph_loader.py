@@ -17,6 +17,16 @@ def _slugify(value: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", value.lower()).strip("_")
 
 
+def _parse_numeric(value: object, default: float) -> float:
+    if isinstance(value, (list, tuple)):
+        value = value[0] if value else default
+    try:
+        parsed = float(value)
+    except (TypeError, ValueError):
+        return default
+    return parsed if math.isfinite(parsed) and parsed > 0 else default
+
+
 def generate_synthetic_city(
     name: str = "Synthetic Midtown",
     rows: int = 24,
@@ -139,10 +149,8 @@ def load_osmnx_city(
         u_id, v_id = int(u_raw), int(v_raw)
         u_node, v_node = node_by_id[u_id], node_by_id[v_id]
         straight_m = haversine_distance_m(u_node.lat, u_node.lon, v_node.lat, v_node.lon)
-        length_m = max(float(data.get("length", straight_m)), straight_m)
-        travel_time_s = float(data.get("travel_time", length_m / 11.1))
-        if travel_time_s <= 0:
-            travel_time_s = length_m / 11.1
+        length_m = max(_parse_numeric(data.get("length"), straight_m), straight_m)
+        travel_time_s = _parse_numeric(data.get("travel_time"), length_m / 11.1)
         directed_edges.append((u_id, v_id, length_m, travel_time_s))
 
     return RoadGraph.from_edges(name=place_name, nodes=nodes, directed_edges=directed_edges)

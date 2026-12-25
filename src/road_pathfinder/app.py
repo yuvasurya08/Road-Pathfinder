@@ -16,7 +16,7 @@ if _SRC_DIR not in sys.path:
     sys.path.insert(0, _SRC_DIR)
 
 from road_pathfinder.algorithms import astar, bidirectional_astar, dijkstra
-from road_pathfinder.benchmark import run_benchmark
+from road_pathfinder.benchmark import run_benchmark, sample_connected_pairs
 from road_pathfinder.graph_loader import generate_synthetic_city, load_osmnx_city
 from road_pathfinder.models import PathResult, RoadGraph, WeightMode
 
@@ -50,9 +50,17 @@ def _edge_segments_df(graph: RoadGraph, max_edges: int = 12_000) -> pd.DataFrame
 
 
 def _pick_distant_pair(graph: RoadGraph, seed: int) -> tuple[int, int]:
-    rng = random.Random(seed)
     ids = sorted(graph.nodes.keys())
-    return ids[0], ids[-1] if seed == 0 else (rng.choice(ids), rng.choice(ids))
+    if len(ids) < 2:
+        return ids[0], ids[0]
+    if seed == 0:
+        return ids[0], ids[-1]
+    pairs = sample_connected_pairs(graph, trials=1, seed=seed)
+    if pairs:
+        return pairs[0]
+    rng = random.Random(seed)
+    src, dst = rng.sample(ids, 2)
+    return src, dst
 
 
 def _render_map(
@@ -202,15 +210,24 @@ def main() -> None:
 
         st.header("Route Selection")
         node_ids = sorted(graph.nodes.keys())
-        if "route_seed" not in st.session_state:
+        if (
+            "active_graph" not in st.session_state
+            or st.session_state["active_graph"] != graph.name
+        ):
+            st.session_state["active_graph"] = graph.name
             st.session_state["route_seed"] = 0
+            init_src, init_dst = _pick_distant_pair(graph, 0)
+            st.session_state["source_node"] = init_src
+            st.session_state["target_node"] = init_dst
 
         if st.button("Randomize Route"):
-            st.session_state["route_seed"] += 1
+            st.session_state["route_seed"] = st.session_state.get("route_seed", 0) + 1
+            rand_src, rand_dst = _pick_distant_pair(graph, st.session_state["route_seed"])
+            st.session_state["source_node"] = rand_src
+            st.session_state["target_node"] = rand_dst
 
-        default_src, default_dst = _pick_distant_pair(graph, st.session_state["route_seed"])
-        source = st.selectbox("Source Node", node_ids, index=node_ids.index(default_src))
-        target = st.selectbox("Target Node", node_ids, index=node_ids.index(default_dst))
+        source = st.selectbox("Source Node", node_ids, key="source_node")
+        target = st.selectbox("Target Node", node_ids, key="target_node")
 
         progress_pct = st.slider("Frontier Expansion Step (%)", 5, 100, 100, step=5)
         track_mem = st.checkbox("Trace Python Memory (adds slight runtime overhead)", value=False)
@@ -281,7 +298,7 @@ def main() -> None:
                 color="Algorithm",
                 title="Search Space Explored",
             )
-            st.plotly_chart(fig_nodes, use_container_width=True)
+            st.plotly_chart(fig_nodes, width="stretch")
         with c2:
             fig_time = px.bar(
                 chart_df,
@@ -290,7 +307,7 @@ def main() -> None:
                 color="Algorithm",
                 title="Execution Time (ms)",
             )
-            st.plotly_chart(fig_time, use_container_width=True)
+            st.plotly_chart(fig_time, width="stretch")
 
     with map_tabs[2]:
         trials = st.slider("Number of Randomized Trials", 5, 50, 20)
@@ -320,7 +337,7 @@ def main() -> None:
                 f"Completed {report.trials_completed} connected routes · "
                 f"All paths exact optimal: **{report.all_costs_optimal}**"
             )
-            st.dataframe(summary_df, use_container_width=True)
+            st.dataframe(summary_df, width="stretch")
 
 
 if __name__ == "__main__":

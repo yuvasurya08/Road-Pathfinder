@@ -1,6 +1,6 @@
 numpy>=1.26
 pandas>=2.1
-streamlit>=1.38
+streamlit>=1.50
 plotly>=5.22
 pydeck>=0.9
 osmnx>=1.9
