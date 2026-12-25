@@ -117,8 +117,13 @@ def generate_synthetic_city(
 def load_osmnx_city(
     place_name: str,
     cache_dir: Path | str = DEFAULT_CACHE_DIR,
+    fallback_radius_m: float = 2000.0,
 ) -> RoadGraph:
     """Download (or load from GraphML cache) a drivable OpenStreetMap city road graph."""
+    clean_place = place_name.strip()
+    if not clean_place:
+        raise ValueError("Place name cannot be empty.")
+
     try:
         import osmnx as ox
     except ImportError as exc:
@@ -127,13 +132,22 @@ def load_osmnx_city(
             "Install dependencies via `pip install -e .`."
         ) from exc
 
-    cache_path = Path(cache_dir) / f"{_slugify(place_name)}.graphml"
+    cache_path = Path(cache_dir) / f"{_slugify(clean_place)}.graphml"
     cache_path.parent.mkdir(parents=True, exist_ok=True)
 
     if cache_path.exists():
         nx_graph = ox.load_graphml(cache_path)
     else:
-        nx_graph = ox.graph_from_place(place_name, network_type="drive", simplify=True)
+        try:
+            nx_graph = ox.graph_from_place(clean_place, network_type="drive", simplify=True)
+        except TypeError:
+            # Neighborhoods and landmarks often geocode to a Point rather than a Polygon.
+            nx_graph = ox.graph_from_address(
+                clean_place,
+                dist=fallback_radius_m,
+                network_type="drive",
+                simplify=True,
+            )
         nx_graph = ox.add_edge_speeds(nx_graph)
         nx_graph = ox.add_edge_travel_times(nx_graph)
         ox.save_graphml(nx_graph, cache_path)
@@ -141,6 +155,9 @@ def load_osmnx_city(
     nodes: list[Node] = []
     for nid, data in nx_graph.nodes(data=True):
         nodes.append(Node(id=int(nid), lat=float(data["y"]), lon=float(data["x"])))
+
+    if not nodes:
+        raise ValueError(f"No drivable road nodes found for '{clean_place}'.")
 
     node_by_id = {n.id: n for n in nodes}
     directed_edges: list[tuple[int, int, float, float]] = []
@@ -153,4 +170,4 @@ def load_osmnx_city(
         travel_time_s = _parse_numeric(data.get("travel_time"), length_m / 11.1)
         directed_edges.append((u_id, v_id, length_m, travel_time_s))
 
-    return RoadGraph.from_edges(name=place_name, nodes=nodes, directed_edges=directed_edges)
+    return RoadGraph.from_edges(name=clean_place, nodes=nodes, directed_edges=directed_edges)

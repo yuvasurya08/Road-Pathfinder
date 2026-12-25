@@ -54,7 +54,10 @@ def _pick_distant_pair(graph: RoadGraph, seed: int) -> tuple[int, int]:
     if len(ids) < 2:
         return ids[0], ids[0]
     if seed == 0:
-        return ids[0], ids[-1]
+        if astar(graph, ids[0], ids[-1]).found:
+            return ids[0], ids[-1]
+        pairs = sample_connected_pairs(graph, trials=1, seed=42)
+        return pairs[0] if pairs else (ids[0], ids[-1])
     pairs = sample_connected_pairs(graph, trials=1, seed=seed)
     if pairs:
         return pairs[0]
@@ -196,7 +199,7 @@ def main() -> None:
             try:
                 with st.spinner("Loading road graph (cached locally after first download)..."):
                     graph = get_osm_graph(place)
-            except (ImportError, OSError, ValueError, RuntimeError) as exc:
+            except (ImportError, OSError, TypeError, ValueError, RuntimeError) as exc:
                 st.error(f"Could not load '{place}': {exc}")
                 st.stop()
 

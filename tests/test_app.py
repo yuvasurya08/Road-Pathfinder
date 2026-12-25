@@ -1,7 +1,12 @@
+import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
-from road_pathfinder.graph_loader import _parse_numeric
+import networkx as nx
+
+from road_pathfinder.graph_loader import _parse_numeric, load_osmnx_city
 
 try:
     from streamlit.testing.v1 import AppTest
@@ -20,6 +25,35 @@ class TestGraphLoaderHelpers(unittest.TestCase):
         self.assertEqual(_parse_numeric(-5.0, 10.0), 10.0)
         self.assertEqual(_parse_numeric(None, 10.0), 10.0)
         self.assertEqual(_parse_numeric("bad", 10.0), 10.0)
+
+    def test_load_osmnx_city_falls_back_to_address_on_polygon_type_error(self) -> None:
+        sample_nx = nx.MultiDiGraph()
+        sample_nx.add_node(101, y=12.9352, x=77.6245)
+        sample_nx.add_node(102, y=12.9362, x=77.6255)
+        sample_nx.add_edge(101, 102, length=160.0, travel_time=12.0)
+
+        fake_ox = SimpleNamespace(
+            graph_from_place=lambda *args, **kwargs: (_ for _ in ()).throw(
+                TypeError("No polygon found")
+            ),
+            graph_from_address=lambda *args, **kwargs: sample_nx,
+            add_edge_speeds=lambda g: g,
+            add_edge_travel_times=lambda g: g,
+            save_graphml=lambda g, p: Path(p).write_text("cached", encoding="utf-8"),
+            load_graphml=lambda p: sample_nx,
+        )
+
+        with (
+            tempfile.TemporaryDirectory() as tmpdir,
+            patch.dict("sys.modules", {"osmnx": fake_ox}),
+        ):
+            graph = load_osmnx_city("Koramangala, Bengaluru, India", cache_dir=tmpdir)
+            self.assertEqual(len(graph.nodes), 2)
+            self.assertEqual(graph.edge_count, 1)
+
+    def test_load_osmnx_city_rejects_empty_place(self) -> None:
+        with self.assertRaises(ValueError):
+            load_osmnx_city("   ")
 
 
 @unittest.skipUnless(HAS_STREAMLIT, "streamlit is required for UI integration tests")
